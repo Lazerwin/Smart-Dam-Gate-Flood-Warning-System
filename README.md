@@ -1,2 +1,1 @@
-# Smart-Dam-Gate-Flood-Warning-System
-Arduino Uno prototype that monitors water level with an HC-SR04 sensor, warns with LEDs and a buzzer, and opens a model spillway gate with a servo.
+Arduino Uno flood warning prototype that uses an HC-SR04 ultrasonic sensor to monitor water level in a model reservoir. Green, yellow and red LEDs and a buzzer signal Safe, Warning and Danger stages. At 15 cm, an SG90 servo opens a miniature spillway gate, closing it below 14.5 cm. A mini project by KPRIET students.
