@@ -1,0 +1,86 @@
+#include <Servo.h>
+
+const int TRIG = 9, ECHO = 10;
+const int GREEN = 2, YELLOW = 3, RED = 4;
+const int BUZZER = 5, SERVO_PIN = 6;
+
+const float SENSOR_HEIGHT = 22.0;
+const float WARNING = 10.0;
+const float DANGER = 15.0;
+const float CLOSE_LEVEL = 14.5;
+
+Servo gate;
+bool gateOpen = false;
+
+float waterHeight() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+
+  unsigned long duration = pulseIn(ECHO, HIGH, 30000UL);
+  if (duration == 0) return -1.0;
+
+  float airGap = (duration * 0.0343) / 2.0;
+  return SENSOR_HEIGHT - airGap;
+}
+
+void setLEDs(bool g, bool y, bool r) {
+  digitalWrite(GREEN, g);
+  digitalWrite(YELLOW, y);
+  digitalWrite(RED, r);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(GREEN, OUTPUT);
+  pinMode(YELLOW, OUTPUT);
+  pinMode(RED, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+
+  gate.attach(SERVO_PIN);
+  gate.write(0);
+  setLEDs(false, false, false);
+  noTone(BUZZER);
+}
+
+void loop() {
+  float h = waterHeight();
+
+  if (h < 0 || h > SENSOR_HEIGHT) {
+    setLEDs(false, false, true);
+    tone(BUZZER, 1800);
+    Serial.println("SENSOR ERROR - CHECK SENSOR");
+    delay(250);
+    return;
+  }
+
+  Serial.print("Water height: ");
+  Serial.print(h, 1);
+  Serial.println(" cm");
+
+  if (h >= DANGER) gateOpen = true;
+  else if (h < CLOSE_LEVEL) gateOpen = false;
+
+  if (gateOpen) {
+    setLEDs(false, false, true);
+    tone(BUZZER, 1800);
+    gate.write(90);
+    Serial.println("DANGER - GATE OPEN");
+  } else if (h >= WARNING) {
+    setLEDs(false, true, false);
+    gate.write(0);
+    if ((millis() / 500) % 2 == 0) tone(BUZZER, 1200);
+    else noTone(BUZZER);
+    Serial.println("WARNING - GATE CLOSED");
+  } else {
+    setLEDs(true, false, false);
+    noTone(BUZZER);
+    gate.write(0);
+    Serial.println("SAFE - GATE CLOSED");
+  }
+  delay(250);
+}
